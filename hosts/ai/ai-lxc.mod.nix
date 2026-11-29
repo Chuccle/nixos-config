@@ -51,7 +51,6 @@ in
               openssh
               curl
               jq
-              nix
               gawk
               python3
               gnumake
@@ -60,8 +59,20 @@ in
               xz
               file
               which
+
+              # nix as dsh, against a store inside the writable workspace.
+              (writeShellApplication {
+                name = "nix";
+                text = /* bash */ ''
+                  export NIX_REMOTE="local?root=$PWD/.nix-store"
+                  exec ${nix}/bin/nix "$@"
+                '';
+              })
             ];
           };
+
+          # The agent's nix uses its own store; the system daemon stays closed.
+          nix.settings.allowed-users = [ "root" ];
 
           nixpkgs.hostPlatform = "x86_64-linux";
           system.stateVersion = "25.11";
