@@ -31,7 +31,7 @@ in
       inherit (lib.lists) elem optional;
       inherit (lib.meta) getExe;
 
-      outputs = attrNames <| osConfig.programs.niri.settings.outputs or { };
+      outputs = attrNames osConfig.programs.niri.settings.outputs or { };
     in
     {
       xdg.config.files."DankMaterialShell/settings.json" = {
@@ -219,8 +219,6 @@ in
                 innerPadding = 2;
                 widgetPadding = 6;
                 barInsetPadding = 4;
-                fontScale = 1.0;
-                iconScale = 0.75;
                 transparency = 0.0;
                 clickThrough = true;
               }

@@ -120,6 +120,7 @@
               self.homeModules.vscodium
             ];
           };
+
           system.stateVersion = "26.05";
         }
       )

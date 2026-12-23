@@ -3,22 +3,23 @@
   perSystem =
     { lib, pkgs, ... }:
     let
-      inherit (pkgs.lib.lists) singleton;
+      inherit (lib.lists) singleton;
+      inherit (lib.options) mkOption;
+      inherit (lib.types) raw;
     in
     {
-      options.dev.treefmt = lib.mkOption {
-        type = lib.types.raw;
+      options.dev.treefmt = mkOption {
+        type = raw;
         description = "The shared treefmt configuration.";
       };
 
-      config.dev.treefmt = inputs.treefmt-nix.lib.evalModule pkgs (_: {
+      config.dev.treefmt = inputs.treefmt-nix.lib.evalModule pkgs {
         projectRootFile = "flake.nix";
         programs = {
           nixfmt.enable = true;
           deadnix.enable = true;
           prettier = {
             enable = true;
-            package = pkgs.prettier;
             includes = [
               "*.yml"
               "*.yaml"
@@ -31,6 +32,6 @@
             disabled-lints = singleton "repeated_keys";
           };
         };
-      });
+      };
     };
 }
