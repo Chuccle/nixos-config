@@ -1,78 +1,62 @@
 { inputs, lib, ... }:
 let
-  inherit (lib.attrsets) attrNames mapAttrsToList;
-  inherit (lib.lists) elem filter singleton;
+  inherit (lib.attrsets) attrNames attrValues;
+  inherit (lib.lists) filter singleton subtractLists;
   inherit (lib.strings) hasInfix;
   inherit (lib.trivial) importJSON;
 
-  ublockFilters = {
-    internal = attrNames <| importJSON "${inputs.ublock}/assets/assets.json";
-
-    wanted = [
-      "ublock-filters"
-      "ublock-badware"
-      "ublock-privacy"
-      "ublock-unbreak"
-      "easylist"
-      "easyprivacy"
-      "urlhaus-1"
-      "plowe-0"
-
-      "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/ClearURLs%20for%20uBo/clear_urls_uboified.txt"
-      "https://raw.githubusercontent.com/yokoffing/filterlists/refs/heads/main/privacy_essentials.txt"
-      "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/LegitimateURLShortener.txt"
-      "https://raw.githubusercontent.com/yokoffing/filterlists/refs/heads/main/annoyance_list.txt"
-      "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/BrowseWebsitesWithoutLoggingIn.txt"
-    ];
-
-    warnings =
-      ublockFilters.wanted
-      |> filter (name: !(hasInfix "://" name || elem name ublockFilters.internal))
-      |> map (invalid: "helium: unknown ublock filter list: ${invalid}");
-  };
-
   extensions = {
-    bitwarden.id = "nngceckbapebfimnlniiiahkandclblb";
-    old-reddit-redirect.id = "dneaehbmnbhcippjikoajpoabadpodje";
-    refined-github.id = "hlepfoohegkhhmjieoechaddaejaokhf";
-    sponsorblock.id = "mnjggcdmjocbbbhaepdhchncahnbgone";
-
-    ublock-origin = {
-      id = "cjpalhdlnbpafiamejdnhcphjbkeiagm";
-      filters = ublockFilters;
-    };
+    bitwarden = "nngceckbapebfimnlniiiahkandclblb";
+    old-reddit-redirect = "dneaehbmnbhcippjikoajpoabadpodje";
+    refined-github = "hlepfoohegkhhmjieoechaddaejaokhf";
+    sponsorblock = "mnjggcdmjocbbbhaepdhchncahnbgone";
+    ublock-origin = "cjpalhdlnbpafiamejdnhcphjbkeiagm";
   };
 
-  extensionForcelist =
-    extensions |> mapAttrsToList (_name: { id, ... }: "${id};https://services.helium.imput.net/ext");
+  ublockFilters = [
+    "ublock-filters"
+    "ublock-badware"
+    "ublock-privacy"
+    "ublock-unbreak"
+    "easylist"
+    "easyprivacy"
+    "urlhaus-1"
+    "plowe-0"
 
-  # EXTRA POLICY
-  extraPolicy = {
-    ExtensionInstallAllowlist = extensions |> mapAttrsToList (_name: { id, ... }: id);
-    ExtensionInstallSources = singleton "https://services.helium.imput.net/*";
-
-    # UBLOCK ORIGIN
-    "3rdparty".extensions.${extensions.ublock-origin.id}.toOverwrite.filterLists =
-      extensions.ublock-origin.filters.wanted;
-
-    # SEARCH
-    DefaultSearchProviderName = "Kagi";
-    SearchSuggestEnabled = true;
-  };
+    "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/ClearURLs%20for%20uBo/clear_urls_uboified.txt"
+    "https://raw.githubusercontent.com/yokoffing/filterlists/refs/heads/main/privacy_essentials.txt"
+    "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/LegitimateURLShortener.txt"
+    "https://raw.githubusercontent.com/yokoffing/filterlists/refs/heads/main/annoyance_list.txt"
+    "https://raw.githubusercontent.com/DandelionSprout/adfilt/refs/heads/master/BrowseWebsitesWithoutLoggingIn.txt"
+  ];
 in
 {
   flake.nixosModules.helium = {
-    inherit (extensions.ublock-origin.filters) warnings;
+    warnings =
+      ublockFilters
+      |> filter (name: !hasInfix "://" name)
+      |> subtractLists (attrNames (importJSON "${inputs.ublock}/assets/assets.json"))
+      |> map (invalid: "helium: unknown ublock filter list: ${invalid}");
 
     programs.chromium = {
       enable = true;
-      extensions = extensionForcelist;
+      extensions = extensions |> attrValues |> map (id: "${id};https://services.helium.imput.net/ext");
 
       defaultSearchProviderEnabled = true;
       defaultSearchProviderSearchURL = "https://kagi.com/search?q={searchTerms}";
       defaultSearchProviderSuggestURL = "https://kagi.com/api/autosuggest?q={searchTerms}";
 
-      extraOpts = extraPolicy;
+      extraOpts = {
+        ExtensionInstallAllowlist = attrValues extensions;
+        ExtensionInstallSources = singleton "https://services.helium.imput.net/*";
+
+        # UBLOCK ORIGIN
+        "3rdparty".extensions.${extensions.ublock-origin}.toOverwrite.filterLists = ublockFilters;
+
+        # SEARCH
+        DefaultSearchProviderName = "Kagi";
+        SearchSuggestEnabled = true;
+      };
     };
   };
 
@@ -80,7 +64,6 @@ in
     { lib, pkgs, ... }:
     let
       inherit (lib.attrsets) genAttrs;
-      inherit (lib.lists) singleton;
       inherit (lib.trivial) const;
     in
     {

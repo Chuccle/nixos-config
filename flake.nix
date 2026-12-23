@@ -21,9 +21,7 @@
     ];
   };
 
-  inputs.nixpkgs = {
-    url = "github:NixOS/nixpkgs/nixos-unstable-small";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
   inputs.flake-parts = {
     url = "github:hercules-ci/flake-parts";
@@ -74,10 +72,7 @@
   outputs =
     inputs:
     inputs.flake-parts.lib.mkFlake { inherit inputs; } (
-      {
-        lib,
-        ...
-      }:
+      { lib, ... }:
       let
         inherit (lib.filesystem) listFilesRecursive;
         inherit (lib.lists) filter singleton;
