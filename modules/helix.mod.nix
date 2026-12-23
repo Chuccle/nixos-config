@@ -206,7 +206,7 @@
                 args.program = "{0}";
                 args.initCommands =
                   let
-                    primer = pkgs.writeText "primer.py" /* python */ ''
+                    primer = pkgs.writeTextDir "primer.py" /* python */ ''
                       import subprocess
                       import pathlib
                       import lldb
