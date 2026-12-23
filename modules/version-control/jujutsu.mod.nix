@@ -127,9 +127,7 @@
           "chuccle/change-" ++ change_id.short()
         '';
 
-        remotes."*" = {
-          push-new-bookmarks = true;
-        };
+        remotes.origin.auto-track-created-bookmarks = "*";
 
         git.fetch = [
           "origin"
