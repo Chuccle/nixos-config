@@ -19,13 +19,9 @@
 
           environment.defaultPackages = mkForce [ ];
 
-          services.displayManager = {
-            autoLogin = {
-              enable = true;
-              user = "desktop";
-            };
-
-            defaultSession = "niri";
+          services.displayManager.autoLogin = {
+            enable = true;
+            user = "desktop";
           };
 
           users.users.desktop.initialHashedPassword = "";
