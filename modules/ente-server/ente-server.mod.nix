@@ -325,10 +325,7 @@
             };
         };
 
-        networking.firewall.allowedTCPPorts = [
-          80
-          8080
-        ];
+        networking.firewall.allowedTCPPorts = singleton 80;
 
         networking.hosts.${cfg.s3Address} = singleton s3Domain;
       };
