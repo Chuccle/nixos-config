@@ -11,9 +11,6 @@ while IFS= read -r entry; do
   name="$(jq -r '.name' <<<"$entry")"
   path="$(jq -r '.path' <<<"$entry")"
   generator="$(jq -r '.generator // empty' <<<"$entry")"
-  owner="$(jq -r '.owner' <<<"$entry")"
-  group="$(jq -r '.group' <<<"$entry")"
-  mode="$(jq -r '.mode' <<<"$entry")"
 
   install -d -m 0700 -o root -g root "$(dirname "$path")"
 
@@ -39,7 +36,7 @@ while IFS= read -r entry; do
   fi
 
   if [[ -e "$path" ]]; then
-    chmod "$mode" "$path"
-    chown "$owner:$group" "$path"
+    chmod 0400 "$path"
+    chown root:root "$path"
   fi
 done <<<"$entries"

@@ -16,7 +16,7 @@
       inherit (lib.generators) toKeyValue;
       inherit (lib.lists) last singleton;
       inherit (lib.meta) getExe getExe';
-      inherit (lib.modules) mkForce mkIf;
+      inherit (lib.modules) mkIf;
       inherit (lib.options) mkOption;
       inherit (lib.strings)
         fileContents
@@ -25,12 +25,7 @@
         splitString
         ;
       inherit (lib.trivial) const;
-      inherit (lib.types)
-        bool
-        int
-        listOf
-        str
-        ;
+      inherit (lib.types) bool str;
 
       cfg = config.services.ente-server;
 
@@ -65,11 +60,7 @@
         garageSettings (credential "garage-reconcile" "rpc_secret")
         |> (pkgs.formats.toml { }).generate "garage-cli.toml";
 
-      s3 = config.services.ente.api.settings.s3.b2-eu-cen;
-
       s3Domain = domain "s3";
-
-      loopback = address: "http://127.0.0.1:${address |> splitString ":" |> last}";
 
       toNginx = toKeyValue { mkKeyValue = name: value: "${name} ${toString value};"; };
 
@@ -137,27 +128,6 @@
           type = str;
           description = "Address for the S3 host entry.";
         };
-
-        bucket = mkOption {
-          type = str;
-          default = "ente";
-          description = "Garage bucket used by Ente.";
-        };
-
-        keyName = mkOption {
-          type = str;
-          default = "ente-key";
-          description = "Garage key name used by Ente.";
-        };
-
-        firewallPorts = mkOption {
-          type = listOf int;
-          default = [
-            80
-            8080
-          ];
-          description = "TCP ports opened for the stack.";
-        };
       };
 
       config = mkIf cfg.enable {
@@ -206,7 +176,7 @@
                 use_path_style_urls = true;
                 endpoint = "https://${s3Domain}";
                 region = garage.s3_api.s3_region;
-                inherit (cfg) bucket;
+                bucket = "ente";
 
                 key._secret = credential "ente" "s3-access-key-id";
                 secret._secret = credential "ente" "s3-secret-access-key";
@@ -286,7 +256,6 @@
               <| pkgs.writeShellApplication {
                 name = "garage-reconcile";
                 runtimeInputs = [
-                  pkgs.awscli2
                   pkgs.coreutils
                   config.services.garage.package
                   pkgs.jq
@@ -307,32 +276,28 @@
           environment = {
             GARAGE_CONFIG_FILE = garageCliConfig;
 
-            S3_URL = loopback garage.s3_api.api_bind_addr;
-
-            BUCKET = s3.bucket;
-            KEY_NAME = cfg.keyName;
+            BUCKET = config.services.ente.api.settings.s3.b2-eu-cen.bucket;
+            KEY_NAME = "ente-key";
             DATA_DIR = garage.data_dir;
             RPC_ADDR = garage.rpc_public_addr;
 
-            CORS_POLICY = pkgs.writers.writeJSON "ente-bucket-cors.json" {
-              CORSRules = singleton {
-                AllowedOrigins = singleton "*";
-                AllowedMethods = [
+            CORS_RULES =
+              pkgs.writers.writeJSON "ente-bucket-cors.json"
+              <| singleton {
+                AllowedOrigin = singleton "*";
+                AllowedMethod = [
                   "DELETE"
                   "GET"
                   "HEAD"
                   "POST"
                   "PUT"
                 ];
-                AllowedHeaders = singleton "*";
-                ExposeHeaders = singleton "ETag";
+                AllowedHeader = singleton "*";
+                ExposeHeader = singleton "ETag";
               };
-            };
 
             ACCESS_KEY_FILE = cfg.secrets.files."ente/s3-access-key-id".path;
             SECRET_KEY_FILE = cfg.secrets.files."ente/s3-secret-access-key".path;
-
-            AWS_DEFAULT_REGION = s3.region;
           };
         };
 
@@ -342,21 +307,14 @@
 
           virtualHosts =
             (
-              genAttrs (
-                attrValues config.services.ente.web.domains
-                ++ [
-                  config.services.ente.api.domain
-                  s3Domain
-                ]
-              )
+              genAttrs (attrValues config.services.ente.web.domains ++ singleton s3Domain)
               <| const {
-                forceSSL = mkForce false;
-                enableACME = mkForce false;
+                forceSSL = false;
               }
             )
             // {
               ${s3Domain}.locations."/" = {
-                proxyPass = loopback garage.s3_api.api_bind_addr;
+                proxyPass = "http://127.0.0.1:${garage.s3_api.api_bind_addr |> splitString ":" |> last}";
 
                 extraConfig = toNginx {
                   client_max_body_size = 0;
@@ -367,7 +325,10 @@
             };
         };
 
-        networking.firewall.allowedTCPPorts = cfg.firewallPorts;
+        networking.firewall.allowedTCPPorts = [
+          80
+          8080
+        ];
 
         networking.hosts.${cfg.s3Address} = singleton s3Domain;
       };
