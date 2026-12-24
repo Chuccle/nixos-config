@@ -33,7 +33,6 @@
 
           networking.networkmanager.enable = true;
           hardware.bluetooth.enable = true;
-          hardware.enableRedistributableFirmware = true;
 
           security.pki.certificateFiles = singleton ./root.crt;
 
@@ -71,8 +70,6 @@
               transform.rotation = 90;
             };
           };
-
-          services.fstrim.enable = true;
 
           services.displayManager.sddm = {
             enable = true;
@@ -119,6 +116,15 @@
               self.homeModules.qbittorrent
               self.homeModules.vscodium
             ];
+
+            xdg.config.files."jj/config.toml".value = {
+              user.name = "Chuccle";
+              user.email = "64643051+Chuccle@users.noreply.github.com";
+
+              templates.git_push_bookmark = /* jj */ ''
+                "chuccle/change-" ++ change_id.short()
+              '';
+            };
           };
 
           system.stateVersion = "26.05";
