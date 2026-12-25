@@ -22,6 +22,10 @@
       cfg = config.services.dsh;
       nixStore = ".nix-store";
       stateDir = "/var/lib/dsh";
+
+      # Beside the other workspaces; their parent would contain them all.
+      workspaces = "${stateDir}/workspace";
+      defaultWorkspace = "${workspaces}/default";
     in
     {
       options.services.dsh = {
@@ -106,7 +110,7 @@
             serviceConfig = {
               User = cfg.user;
               Group = cfg.group;
-              WorkingDirectory = "${stateDir}/workspace";
+              WorkingDirectory = defaultWorkspace;
               StateDirectory = "dsh";
               StateDirectoryMode = "0750";
 
@@ -132,7 +136,10 @@
             };
           };
 
-          tmpfiles.rules = singleton "d ${stateDir}/workspace 0750 ${cfg.user} ${cfg.group} -";
+          tmpfiles.rules = map (path: "d ${path} 0750 ${cfg.user} ${cfg.group} -") [
+            workspaces
+            defaultWorkspace
+          ];
         };
 
         users.groups.${cfg.group} = { };
