@@ -32,9 +32,9 @@ in
             getty.autologinUser = "root";
             openssh.enable = false;
 
-            # dsh spawns bash for the shell tool and bwrap for the sandbox, both
-            # by name, so both must be on the unit's PATH. Its glob/grep tools use
-            # a ripgrep binary bundled in the package, not a system one. git, gh
+            # dsh spawns bash for the shell tool by name, so it must be on the
+            # unit's PATH. Its glob/grep tools use a ripgrep binary bundled in
+            # the package; the ripgrep here is for rg in the shell. git, gh
             # and ssh cover repository work, node runs the worktree tooling;
             # coreutils, findutils, grep, sed and systemd already arrive via
             # systemd.defaultPath.
@@ -47,7 +47,6 @@ in
 
               tooling = with pkgs; [
                 bashInteractive
-                bubblewrap
                 git
                 gh
                 nodejs_24
@@ -66,15 +65,6 @@ in
                 gnupatch
                 ripgrep
                 unzip
-
-                # nix as dsh, against a store inside the writable workspace.
-                (writeShellApplication {
-                  name = "nix";
-                  text = /* bash */ ''
-                    export NIX_REMOTE="local?root=$PWD/.nix-store"
-                    exec ${nix}/bin/nix "$@"
-                  '';
-                })
               ];
             };
           };
