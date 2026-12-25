@@ -55,7 +55,6 @@ fi
 
 if [[ -s "$ACCESS_KEY_FILE" && -s "$SECRET_KEY_FILE" ]]; then
   access_key="$(<"$ACCESS_KEY_FILE")"
-  secret_key="$(<"$SECRET_KEY_FILE")"
 elif [[ ! -s "$ACCESS_KEY_FILE" && ! -s "$SECRET_KEY_FILE" ]]; then
   key_list="$(garage json-api ListKeys)"
 
@@ -98,10 +97,9 @@ garage json-api AllowBucketKey "$(jq -n \
 
 # CORS
 
-AWS_ACCESS_KEY_ID="$access_key" \
-AWS_SECRET_ACCESS_KEY="$secret_key" \
-  aws --endpoint-url "$S3_URL" s3api put-bucket-cors \
-  --bucket "$BUCKET" \
-  --cors-configuration "file://$CORS_POLICY"
+garage json-api UpdateBucket "$(jq -n \
+  --arg bucket "$bucket_id" \
+  --slurpfile rules "$CORS_RULES" \
+  '{id: $bucket, body: {corsRules: $rules[0]}}')" >/dev/null
 
 echo "reconciliation complete"
