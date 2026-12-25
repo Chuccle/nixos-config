@@ -116,6 +116,15 @@
               self.homeModules.qbittorrent
               self.homeModules.vscodium
             ];
+
+            xdg.config.files."jj/config.toml".value = {
+              user.name = "Chuccle";
+              user.email = "64643051+Chuccle@users.noreply.github.com";
+
+              templates.git_push_bookmark = /* jj */ ''
+                "chuccle/change-" ++ change_id.short()
+              '';
+            };
           };
 
           system.stateVersion = "26.05";
