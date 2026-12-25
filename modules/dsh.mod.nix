@@ -20,6 +20,7 @@
         ;
 
       cfg = config.services.dsh;
+      nixStore = ".nix-store";
       stateDir = "/var/lib/dsh";
     in
     {
@@ -60,11 +61,8 @@
 
         tooling = mkOption {
           type = listOf package;
-          default = [
-            pkgs.bashInteractive
-            pkgs.bubblewrap
-          ];
-          description = "Programs on the unit's PATH; bash and bubblewrap are required by name.";
+          default = singleton pkgs.bashInteractive;
+          description = "Programs on the unit's PATH; bash is required by name.";
         };
 
         user = mkOption {
@@ -90,7 +88,20 @@
             wants = singleton "network-online.target";
 
             # Everything the agent shells out to lives on the unit's PATH.
-            path = cfg.tooling;
+            path = cfg.tooling ++ [
+              # dsh confines its commands with bwrap.
+              pkgs.bubblewrap
+
+              # nix as the service user, against a store in the workspace.
+              (pkgs.writeShellApplication {
+                name = "nix";
+                runtimeInputs = singleton pkgs.nix;
+                text = /* bash */ ''
+                  export NIX_REMOTE="local?root=$PWD/${nixStore}"
+                  exec nix "$@"
+                '';
+              })
+            ];
 
             serviceConfig = {
               User = cfg.user;
