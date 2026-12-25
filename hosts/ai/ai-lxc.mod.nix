@@ -40,6 +40,7 @@ in
             # systemd.defaultPath.
             dsh = {
               enable = true;
+              apiKeyFile = "/etc/dsh/deepseek-key";
               host = "10.0.30.10";
               port = 8080;
               publicUrl = "https://${fqdn}";
