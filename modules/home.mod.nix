@@ -35,9 +35,11 @@
         (mkAliasOptionModule (singleton "home") <| singleton "hjem")
       ];
 
-      home.extraModules = singleton inputs.hjem-rum.hjemModules.hjem-rum;
+      home = {
+        extraModules = singleton inputs.hjem-rum.hjemModules.hjem-rum;
 
-      home.clobberByDefault = true;
-      home.users.root = { };
+        clobberByDefault = true;
+        users.root = { };
+      };
     };
 }

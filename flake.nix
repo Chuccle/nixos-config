@@ -21,52 +21,54 @@
     ];
   };
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
-  inputs.flake-parts = {
-    url = "github:hercules-ci/flake-parts";
-    inputs.nixpkgs-lib.follows = "nixpkgs";
-  };
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
 
-  inputs.treefmt-nix = {
-    url = "github:numtide/treefmt-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.dms = {
-    url = "github:AvengeMedia/DankMaterialShell";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    dms = {
+      url = "github:AvengeMedia/DankMaterialShell";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.niri = {
-    url = "github:sodiboo/niri-flake";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    niri = {
+      url = "github:sodiboo/niri-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.hjem = {
-    url = "github:feel-co/hjem";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    hjem = {
+      url = "github:feel-co/hjem";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.hjem-rum = {
-    url = "github:snugnug/hjem-rum";
-    inputs.nixpkgs.follows = "nixpkgs";
-    inputs.hjem.follows = "hjem";
-  };
+    hjem-rum = {
+      url = "github:snugnug/hjem-rum";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.hjem.follows = "hjem";
+    };
 
-  inputs.helium = {
-    url = "github:AlvaroParker/helium-nix";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    helium = {
+      url = "github:AlvaroParker/helium-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.lanzaboote = {
-    url = "github:nix-community/lanzaboote";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
-  inputs.ublock = {
-    url = "github:gorhill/uBlock";
-    flake = false;
+    ublock = {
+      url = "github:gorhill/uBlock";
+      flake = false;
+    };
   };
 
   outputs =
