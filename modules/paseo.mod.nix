@@ -186,7 +186,20 @@
         landlock.compatibility = "hard_requirement";
 
         network_policies.allowed_hosts = {
-          endpoints = map https cfg.allowedHosts;
+          endpoints =
+            cfg.allowedHosts
+            |> map (
+              host:
+              https host
+              // {
+                protocol = "rest";
+                access = "full";
+                enforcement = "enforce";
+
+                # npm asks for scoped packages as @scope%2fname
+                allow_encoded_slash = true;
+              }
+            );
           binaries = singleton { path = anyBinary; };
         };
       };
