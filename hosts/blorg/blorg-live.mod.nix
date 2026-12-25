@@ -29,8 +29,6 @@
               enable = true;
               user = "desktop";
             };
-
-            defaultSession = "niri";
           };
 
           users.users.desktop.initialHashedPassword = "";

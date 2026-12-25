@@ -33,7 +33,6 @@
 
           networking.networkmanager.enable = true;
           hardware.bluetooth.enable = true;
-          hardware.enableRedistributableFirmware = true;
 
           security.pki.certificateFiles = singleton ./root.crt;
 
@@ -71,8 +70,6 @@
               transform.rotation = 90;
             };
           };
-
-          services.fstrim.enable = true;
 
           services.displayManager.sddm = {
             enable = true;
