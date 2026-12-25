@@ -80,43 +80,47 @@
       };
 
       config = mkIf cfg.enable {
-        systemd.services.dsh = {
-          description = "DeepSeek Harness web UI";
+        systemd = {
+          services.dsh = {
+            description = "DeepSeek Harness web UI";
 
-          wantedBy = singleton "multi-user.target";
-          after = singleton "network-online.target";
-          wants = singleton "network-online.target";
+            wantedBy = singleton "multi-user.target";
+            after = singleton "network-online.target";
+            wants = singleton "network-online.target";
 
-          # Everything the agent shells out to lives on the unit's PATH.
-          path = cfg.tooling;
+            # Everything the agent shells out to lives on the unit's PATH.
+            path = cfg.tooling;
 
-          serviceConfig = {
-            Type = "simple";
-            User = cfg.user;
-            Group = cfg.group;
-            WorkingDirectory = "/var/lib/dsh/workspace";
-            StateDirectory = "dsh";
-            StateDirectoryMode = "0750";
+            serviceConfig = {
+              Type = "simple";
+              User = cfg.user;
+              Group = cfg.group;
+              WorkingDirectory = "/var/lib/dsh/workspace";
+              StateDirectory = "dsh";
+              StateDirectoryMode = "0750";
 
-            ExecStart = "${getExe cfg.package} web --host ${cfg.host} --port ${toString cfg.port} --no-open --public-url ${cfg.publicUrl} --trusted-host ${cfg.trustedHost}";
+              ExecStart = "${getExe cfg.package} web --host ${cfg.host} --port ${toString cfg.port} --no-open --public-url ${cfg.publicUrl} --trusted-host ${cfg.trustedHost}";
 
-            Restart = "on-failure";
-            RestartSec = 5;
+              Restart = "on-failure";
+              RestartSec = 5;
 
-            Environment = [
-              "DSH_HOME=/var/lib/dsh"
-              "HOME=/var/lib/dsh"
-              "XDG_CACHE_HOME=/tmp/nix-cache"
-            ];
+              Environment = [
+                "DSH_HOME=/var/lib/dsh"
+                "HOME=/var/lib/dsh"
+                "XDG_CACHE_HOME=/tmp/nix-cache"
+              ];
 
-            EnvironmentFile = "-/var/lib/dsh/dsh.env";
+              EnvironmentFile = "-/var/lib/dsh/dsh.env";
 
-            NoNewPrivileges = true;
-            PrivateTmp = true;
-            ProtectHome = true;
-            ProtectSystem = "strict";
-            ReadWritePaths = singleton "/var/lib/dsh";
+              NoNewPrivileges = true;
+              PrivateTmp = true;
+              ProtectHome = true;
+              ProtectSystem = "strict";
+              ReadWritePaths = singleton "/var/lib/dsh";
+            };
           };
+
+          tmpfiles.rules = singleton "d /var/lib/dsh/workspace 0750 ${cfg.user} ${cfg.group} -";
         };
 
         users.groups.${cfg.group} = { };
@@ -128,8 +132,6 @@
           createHome = true;
           shell = pkgs.bash;
         };
-
-        systemd.tmpfiles.rules = singleton "d /var/lib/dsh/workspace 0750 ${cfg.user} ${cfg.group} -";
 
         environment.systemPackages = singleton cfg.package ++ cfg.tooling;
 
