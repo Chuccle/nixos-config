@@ -23,6 +23,8 @@
       cfg = config.services.dsh;
       nixStore = ".nix-store";
       stateDir = "/var/lib/dsh";
+      envFile = "${stateDir}/.env";
+      credentialsFile = "${stateDir}/.credentials.yaml";
 
       # Beside the other workspaces; their parent would contain them all.
       workspaces = "${stateDir}/workspace";
@@ -56,6 +58,11 @@
         trustedHost = mkOption {
           type = str;
           description = "Host accepted in the Host header.";
+        };
+
+        apiKeyFile = mkOption {
+          type = str;
+          description = "File holding only the DeepSeek API key, readable by root alone. Keep it out of the state directory.";
         };
 
         package = mkOption {
@@ -127,7 +134,38 @@
               StateDirectory = "dsh";
               StateDirectoryMode = "0750";
 
+              # Sessions can read whatever the service user can. dsh keeps the
+              # model key and its login secret in memory, so their files only
+              # exist during startup. A new login secret signs browsers out.
+              ExecStartPre = "+${
+                getExe (
+                  pkgs.writeShellApplication {
+                    name = "dsh-write-secrets";
+                    text = /* bash */ ''
+                      rm -f ${credentialsFile}
+                      { printf 'DEEPSEEK_API_KEY='; cat ${cfg.apiKeyFile}; } |
+                        install -m 600 -o ${cfg.user} /dev/stdin ${envFile}
+                    '';
+                  }
+                )
+              }";
               ExecStart = "${getExe cfg.package} web --host ${cfg.host} --port ${toString cfg.port} --no-open --public-url ${cfg.publicUrl} --trusted-host ${cfg.trustedHost}";
+              ExecStartPost = "+${
+                getExe (
+                  pkgs.writeShellApplication {
+                    name = "dsh-remove-secrets";
+                    runtimeInputs = singleton pkgs.systemd;
+                    text = /* bash */ ''
+                      trap 'rm -f ${envFile} ${credentialsFile}' EXIT
+                      # dsh prints its login URL once every plugin has started.
+                      until [[ $(journalctl -qo cat "_SYSTEMD_INVOCATION_ID=$INVOCATION_ID") == *token=* ]]; do
+                        kill -0 "$MAINPID"
+                        sleep 0.1
+                      done
+                    '';
+                  }
+                )
+              }";
 
               Restart = "on-failure";
               RestartSec = 5;
