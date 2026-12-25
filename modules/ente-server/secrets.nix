@@ -17,7 +17,6 @@ let
     nullOr
     package
     path
-    str
     submodule
     ;
 
@@ -29,20 +28,11 @@ let
       name:
       {
         generate,
-        group,
-        mode,
-        owner,
         path,
         ...
       }:
       {
-        inherit
-          group
-          mode
-          name
-          owner
-          path
-          ;
+        inherit name path;
         generator = if generate == null then null else getExe generate;
       }
     )
@@ -101,24 +91,6 @@ in
                     };
                 defaultText = "a shellcheck'd wrapper around `script`";
                 description = "Program whose stdout becomes the secret.";
-              };
-
-              owner = mkOption {
-                type = str;
-                default = "root";
-                description = "User that owns the secret file.";
-              };
-
-              group = mkOption {
-                type = str;
-                default = "root";
-                description = "Group that owns the secret file.";
-              };
-
-              mode = mkOption {
-                type = str;
-                default = "0400";
-                description = "Permissions of the secret file.";
               };
             };
           }
