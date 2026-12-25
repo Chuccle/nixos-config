@@ -14,9 +14,6 @@
 
       xdg.config.files."jj/config.toml".generator = pkgs.writers.writeTOML "jj-config.toml";
       xdg.config.files."jj/config.toml".value = {
-        user.name = "Chuccle";
-        user.email = "chuccle@example.com";
-
         aliases = {
           ".." = [
             "edit"
@@ -125,10 +122,6 @@
             "\nJJ: ignore-rest\n",
             diff.git(),
           )
-        '';
-
-        templates.git_push_bookmark = /* jj */ ''
-          "chuccle/change-" ++ change_id.short()
         '';
 
         remotes.origin.auto-track-created-bookmarks = "*";
