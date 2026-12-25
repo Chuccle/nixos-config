@@ -128,6 +128,7 @@
               ProtectHome = true;
               ProtectSystem = "strict";
               ReadWritePaths = singleton stateDir;
+              InaccessiblePaths = singleton "-/nix/var/nix/daemon-socket";
             };
           };
 
