@@ -20,6 +20,7 @@
         ;
 
       cfg = config.services.dsh;
+      stateDir = "/var/lib/dsh";
     in
     {
       options.services.dsh = {
@@ -95,7 +96,7 @@
               Type = "simple";
               User = cfg.user;
               Group = cfg.group;
-              WorkingDirectory = "/var/lib/dsh/workspace";
+              WorkingDirectory = "${stateDir}/workspace";
               StateDirectory = "dsh";
               StateDirectoryMode = "0750";
 
@@ -105,22 +106,22 @@
               RestartSec = 5;
 
               Environment = [
-                "DSH_HOME=/var/lib/dsh"
-                "HOME=/var/lib/dsh"
+                "DSH_HOME=${stateDir}"
+                "HOME=${stateDir}"
                 "XDG_CACHE_HOME=/tmp/nix-cache"
               ];
 
-              EnvironmentFile = "-/var/lib/dsh/dsh.env";
+              EnvironmentFile = "-${stateDir}/dsh.env";
 
               NoNewPrivileges = true;
               PrivateTmp = true;
               ProtectHome = true;
               ProtectSystem = "strict";
-              ReadWritePaths = singleton "/var/lib/dsh";
+              ReadWritePaths = singleton stateDir;
             };
           };
 
-          tmpfiles.rules = singleton "d /var/lib/dsh/workspace 0750 ${cfg.user} ${cfg.group} -";
+          tmpfiles.rules = singleton "d ${stateDir}/workspace 0750 ${cfg.user} ${cfg.group} -";
         };
 
         users.groups.${cfg.group} = { };
@@ -128,7 +129,7 @@
         users.users.${cfg.user} = {
           isSystemUser = true;
           inherit (cfg) group;
-          home = "/var/lib/dsh";
+          home = stateDir;
           createHome = true;
           shell = pkgs.bash;
         };
