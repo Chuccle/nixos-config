@@ -62,6 +62,10 @@ in
                 xz
                 file
                 which
+                diffutils
+                gnupatch
+                ripgrep
+                unzip
 
                 # nix as dsh, against a store inside the writable workspace.
                 (writeShellApplication {
