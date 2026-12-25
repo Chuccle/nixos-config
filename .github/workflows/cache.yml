@@ -39,6 +39,14 @@ jobs:
                 tarball = f.outputs.packages.x86_64-linux.ai-lxc;
               }
 
+          - name: ai-vm
+            timeout: 60
+            select: >-
+              f: {
+                system = f.outputs.nixosConfigurations.ai-vm.config.system.build.toplevel;
+                image = f.outputs.packages.x86_64-linux.ai-vm;
+              }
+
           - name: ente-server-lxc
             timeout: 60
             select: >-
