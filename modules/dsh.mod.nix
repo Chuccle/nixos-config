@@ -133,7 +133,7 @@
           shell = pkgs.bash;
         };
 
-        environment.systemPackages = singleton cfg.package ++ cfg.tooling;
+        environment.systemPackages = singleton cfg.package;
 
         networking.firewall.allowedTCPPorts = singleton cfg.port;
       };
