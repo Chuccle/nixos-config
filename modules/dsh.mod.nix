@@ -93,7 +93,6 @@
             path = cfg.tooling;
 
             serviceConfig = {
-              Type = "simple";
               User = cfg.user;
               Group = cfg.group;
               WorkingDirectory = "${stateDir}/workspace";
@@ -136,10 +135,7 @@
 
         environment.systemPackages = singleton cfg.package ++ cfg.tooling;
 
-        networking.firewall = {
-          enable = true;
-          allowedTCPPorts = singleton cfg.port;
-        };
+        networking.firewall.allowedTCPPorts = singleton cfg.port;
       };
     };
 }
