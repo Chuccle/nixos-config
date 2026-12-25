@@ -12,10 +12,15 @@
         {
           networking.hostName = mkForce "blorg-live";
 
-          boot.loader.systemd-boot.enable = mkForce false;
-          boot.loader.efi.canTouchEfiVariables = mkForce false;
-          boot.loader.timeout = mkForce 10;
-          boot.zfs.forceImportRoot = false;
+          boot = {
+            loader = {
+              systemd-boot.enable = mkForce false;
+              efi.canTouchEfiVariables = mkForce false;
+              timeout = mkForce 10;
+            };
+
+            zfs.forceImportRoot = false;
+          };
 
           environment.defaultPackages = mkForce [ ];
 

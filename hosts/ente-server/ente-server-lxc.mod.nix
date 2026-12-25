@@ -23,18 +23,22 @@
 
           shell.default = "bash";
 
-          services.openssh.enable = false;
-          services.getty.autologinUser = "root";
-
-          xdg.sounds.enable = false;
-          xdg.mime.enable = false;
-          xdg.icons.enable = false;
+          xdg = {
+            sounds.enable = false;
+            mime.enable = false;
+            icons.enable = false;
+          };
           fonts.fontconfig.enable = false;
 
-          services.ente-server = {
-            enable = true;
-            domain = "blorgydoo.com";
-            s3Address = "10.0.60.10";
+          services = {
+            openssh.enable = false;
+            getty.autologinUser = "root";
+
+            ente-server = {
+              enable = true;
+              domain = "blorgydoo.com";
+              s3Address = "10.0.60.10";
+            };
           };
 
           nixpkgs.hostPlatform = "x86_64-linux";

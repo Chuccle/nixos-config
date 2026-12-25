@@ -17,74 +17,76 @@
         user.name = "Chuccle";
         user.email = "chuccle@example.com";
 
-        aliases.".." = [
-          "edit"
-          "@-"
-        ];
-        aliases.",," = [
-          "edit"
-          "@+"
-        ];
+        aliases = {
+          ".." = [
+            "edit"
+            "@-"
+          ];
+          ",," = [
+            "edit"
+            "@+"
+          ];
 
-        aliases.f = [
-          "git"
-          "fetch"
-        ];
+          f = [
+            "git"
+            "fetch"
+          ];
 
-        aliases.p = [
-          "git"
-          "push"
-        ];
+          p = [
+            "git"
+            "push"
+          ];
 
-        aliases.cl = [
-          "git"
-          "clone"
-        ];
+          cl = [
+            "git"
+            "clone"
+          ];
 
-        aliases.i = [
-          "git"
-          "init"
-        ];
+          i = [
+            "git"
+            "init"
+          ];
 
-        aliases.a = singleton "abandon";
+          a = singleton "abandon";
 
-        aliases.c = singleton "commit";
-        aliases.ci = [
-          "commit"
-          "--interactive"
-        ];
+          c = singleton "commit";
+          ci = [
+            "commit"
+            "--interactive"
+          ];
 
-        aliases.d = singleton "diff";
+          d = singleton "diff";
 
-        aliases.e = singleton "edit";
+          e = singleton "edit";
 
-        aliases.l = singleton "log";
-        aliases.la = [
-          "log"
-          "--revisions"
-          "::"
-        ];
+          l = singleton "log";
+          la = [
+            "log"
+            "--revisions"
+            "::"
+          ];
 
-        aliases.r = singleton "rebase";
+          r = singleton "rebase";
 
-        aliases.res = singleton "resolve";
+          res = singleton "resolve";
 
-        aliases.resa = singleton "resolve-ast";
-        aliases.resolve-ast = [
-          "resolve"
-          "--tool"
-          (getExe pkgs.mergiraf)
-        ];
+          resa = singleton "resolve-ast";
+          resolve-ast = [
+            "resolve"
+            "--tool"
+            (getExe pkgs.mergiraf)
+          ];
 
-        aliases.s = singleton "squash";
-        aliases.si = [
-          "squash"
-          "--interactive"
-        ];
+          s = singleton "squash";
+          si = [
+            "squash"
+            "--interactive"
+          ];
 
-        aliases.sh = singleton "show";
+          sh = singleton "show";
 
-        aliases.u = singleton "undo";
+          u = singleton "undo";
+        };
 
         revsets.bookmark-advance-to = /* jj */ ''
           heads(::@ & ~description(exact:"") & (~empty() | merges()))
@@ -94,22 +96,24 @@
           present(@) | present(trunk()) | ancestors(remote_bookmarks().. | @.., 8)
         '';
 
-        ui.diff-editor = ":builtin";
-        ui.diff-formatter = [
-          (getExe pkgs.difftastic)
-          "--color"
-          "always"
-          "$left"
-          "$right"
-        ];
-        ui.pager = [
-          (getExe pkgs.bash)
-          "-c"
-          "exec \${PAGER:-less}"
-        ];
+        ui = {
+          diff-editor = ":builtin";
+          diff-formatter = [
+            (getExe pkgs.difftastic)
+            "--color"
+            "always"
+            "$left"
+            "$right"
+          ];
+          pager = [
+            (getExe pkgs.bash)
+            "-c"
+            "exec \${PAGER:-less}"
+          ];
 
-        ui.conflict-marker-style = "snapshot";
-        ui.graph.style = "curved";
+          conflict-marker-style = "snapshot";
+          graph.style = "curved";
+        };
 
         templates.draft_commit_description = /* jj */ ''
           concat(

@@ -161,210 +161,214 @@
       };
 
       config = mkIf cfg.enable {
-        # GARAGE
-        services.garage = {
-          enable = true;
-          package = pkgs.garage_2;
-
-          settings = credential "garage" "rpc_secret" |> garageSettings;
-        };
-
-        systemd.services.garage = {
-          after = [
-            "secrets-bootstrap.service"
-            "systemd-tmpfiles-setup.service"
-          ];
-
-          requires = singleton "secrets-bootstrap.service";
-
-          serviceConfig = sandbox // {
-            LoadCredential = credentialsOf "garage";
-          };
-        };
-
-        # ENTE
-        services.ente = {
-          web = {
+        services = {
+          # GARAGE
+          garage = {
             enable = true;
-            domains = genAttrs [
-              "accounts"
-              "albums"
-              "cast"
-              "photos"
-            ] domain;
+            package = pkgs.garage_2;
+
+            settings = credential "garage" "rpc_secret" |> garageSettings;
           };
 
-          api = {
-            enable = true;
-            nginx.enable = true;
-            enableLocalDB = true;
-            domain = domain "api";
-
-            settings = {
-              s3.b2-eu-cen = {
-                are_local_buckets = true;
-                use_path_style_urls = true;
-                endpoint = "https://${s3Domain}";
-                region = garage.s3_api.s3_region;
-                inherit (cfg) bucket;
-
-                key._secret = credential "ente" "s3-access-key-id";
-                secret._secret = credential "ente" "s3-secret-access-key";
-              };
-
-              key = {
-                encryption._secret = credential "ente" "encryption-key";
-                hash._secret = credential "ente" "encryption-hash-key";
-              };
-
-              jwt.secret._secret = credential "ente" "jwt-secret";
-            };
-          };
-        };
-
-        systemd.services.ente = {
-          after = [
-            "garage-reconcile.service"
-            "garage.service"
-            "secrets-bootstrap.service"
-          ];
-
-          requires = [
-            "garage-reconcile.service"
-            "garage.service"
-            "secrets-bootstrap.service"
-          ];
-
-          serviceConfig.LoadCredential = credentialsOf "ente";
-        };
-
-        # SECRETS
-        services.ente-server.secrets.files =
-          let
-            openssl = getExe pkgs.openssl;
-
-            enteKey = field: /* bash */ ''
-              ${getExe' pkgs.museum "gen-random-keys"} \
-                | ${getExe' pkgs.gnugrep "grep"} '^${field}:' \
-                | ${getExe' pkgs.coreutils "cut"} -d' ' -f2
-            '';
-          in
-          {
-            "garage/rpc_secret".script = "${openssl} rand -hex 32";
-
-            "ente/encryption-key".script = enteKey "key\\.encryption";
-            "ente/encryption-hash-key".script = enteKey "key\\.hash";
-            "ente/jwt-secret".script = enteKey "jwt\\.secret";
-
-            "ente/s3-access-key-id" = { };
-            "ente/s3-secret-access-key" = { };
-          };
-
-        # GARAGE RECONCILIATION
-        systemd.services.garage-reconcile = {
-          description = "Reconcile the Garage layout, key and bucket for Ente";
-
-          after = [
-            "garage.service"
-            "secrets-bootstrap.service"
-          ];
-
-          requires = [
-            "garage.service"
-            "secrets-bootstrap.service"
-          ];
-
-          wantedBy = singleton "multi-user.target";
-
-          serviceConfig = sandbox // {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            UMask = "0077";
-
-            ExecStart =
-              getExe
-              <| pkgs.writeShellApplication {
-                name = "garage-reconcile";
-                runtimeInputs = [
-                  pkgs.awscli2
-                  pkgs.coreutils
-                  config.services.garage.package
-                  pkgs.jq
-                ];
-                text = fileContents ./garage-reconcile.sh;
-              };
-
-            Restart = "on-failure";
-            RestartSec = "10s";
-
-            LoadCredential = singleton "rpc_secret:${cfg.secrets.files."garage/rpc_secret".path}";
-
-            ProtectHome = "tmpfs";
-
-            ReadWritePaths = singleton cfg.secrets.directory;
-          };
-
-          environment = {
-            GARAGE_CONFIG_FILE = garageCliConfig;
-
-            S3_URL = loopback garage.s3_api.api_bind_addr;
-
-            BUCKET = s3.bucket;
-            KEY_NAME = cfg.keyName;
-            DATA_DIR = garage.data_dir;
-            RPC_ADDR = garage.rpc_public_addr;
-
-            CORS_POLICY = pkgs.writers.writeJSON "ente-bucket-cors.json" {
-              CORSRules = singleton {
-                AllowedOrigins = singleton "*";
-                AllowedMethods = [
-                  "DELETE"
-                  "GET"
-                  "HEAD"
-                  "POST"
-                  "PUT"
-                ];
-                AllowedHeaders = singleton "*";
-                ExposeHeaders = singleton "ETag";
-              };
+          # ENTE
+          ente = {
+            web = {
+              enable = true;
+              domains = genAttrs [
+                "accounts"
+                "albums"
+                "cast"
+                "photos"
+              ] domain;
             };
 
-            ACCESS_KEY_FILE = cfg.secrets.files."ente/s3-access-key-id".path;
-            SECRET_KEY_FILE = cfg.secrets.files."ente/s3-secret-access-key".path;
+            api = {
+              enable = true;
+              nginx.enable = true;
+              enableLocalDB = true;
+              domain = domain "api";
 
-            AWS_DEFAULT_REGION = s3.region;
+              settings = {
+                s3.b2-eu-cen = {
+                  are_local_buckets = true;
+                  use_path_style_urls = true;
+                  endpoint = "https://${s3Domain}";
+                  region = garage.s3_api.s3_region;
+                  inherit (cfg) bucket;
+
+                  key._secret = credential "ente" "s3-access-key-id";
+                  secret._secret = credential "ente" "s3-secret-access-key";
+                };
+
+                key = {
+                  encryption._secret = credential "ente" "encryption-key";
+                  hash._secret = credential "ente" "encryption-hash-key";
+                };
+
+                jwt.secret._secret = credential "ente" "jwt-secret";
+              };
+            };
           };
-        };
 
-        # NGINX
-        services.nginx = {
-          recommendedProxySettings = true;
+          # SECRETS
+          ente-server.secrets.files =
+            let
+              openssl = getExe pkgs.openssl;
 
-          virtualHosts =
-            (
-              genAttrs (
-                attrValues config.services.ente.web.domains
-                ++ [
-                  config.services.ente.api.domain
-                  s3Domain
-                ]
+              enteKey = field: /* bash */ ''
+                ${getExe' pkgs.museum "gen-random-keys"} \
+                  | ${getExe' pkgs.gnugrep "grep"} '^${field}:' \
+                  | ${getExe' pkgs.coreutils "cut"} -d' ' -f2
+              '';
+            in
+            {
+              "garage/rpc_secret".script = "${openssl} rand -hex 32";
+
+              "ente/encryption-key".script = enteKey "key\\.encryption";
+              "ente/encryption-hash-key".script = enteKey "key\\.hash";
+              "ente/jwt-secret".script = enteKey "jwt\\.secret";
+
+              "ente/s3-access-key-id" = { };
+              "ente/s3-secret-access-key" = { };
+            };
+
+          # NGINX
+          nginx = {
+            recommendedProxySettings = true;
+
+            virtualHosts =
+              (
+                genAttrs (
+                  attrValues config.services.ente.web.domains
+                  ++ [
+                    config.services.ente.api.domain
+                    s3Domain
+                  ]
+                )
+                <| const {
+                  forceSSL = mkForce false;
+                  enableACME = mkForce false;
+                }
               )
-              <| const {
-                forceSSL = mkForce false;
-                enableACME = mkForce false;
-              }
-            )
-            // {
-              ${s3Domain}.locations."/" = {
-                proxyPass = loopback garage.s3_api.api_bind_addr;
+              // {
+                ${s3Domain}.locations."/" = {
+                  proxyPass = loopback garage.s3_api.api_bind_addr;
 
-                extraConfig = toNginx {
-                  client_max_body_size = 0;
-                  proxy_buffering = "off";
-                  proxy_request_buffering = "off";
+                  extraConfig = toNginx {
+                    client_max_body_size = 0;
+                    proxy_buffering = "off";
+                    proxy_request_buffering = "off";
+                  };
                 };
               };
+          };
+        };
+
+        systemd.services = {
+          garage = {
+            after = [
+              "secrets-bootstrap.service"
+              "systemd-tmpfiles-setup.service"
+            ];
+
+            requires = singleton "secrets-bootstrap.service";
+
+            serviceConfig = sandbox // {
+              LoadCredential = credentialsOf "garage";
             };
+          };
+
+          ente = {
+            after = [
+              "garage-reconcile.service"
+              "garage.service"
+              "secrets-bootstrap.service"
+            ];
+
+            requires = [
+              "garage-reconcile.service"
+              "garage.service"
+              "secrets-bootstrap.service"
+            ];
+
+            serviceConfig.LoadCredential = credentialsOf "ente";
+          };
+
+          # GARAGE RECONCILIATION
+          garage-reconcile = {
+            description = "Reconcile the Garage layout, key and bucket for Ente";
+
+            after = [
+              "garage.service"
+              "secrets-bootstrap.service"
+            ];
+
+            requires = [
+              "garage.service"
+              "secrets-bootstrap.service"
+            ];
+
+            wantedBy = singleton "multi-user.target";
+
+            serviceConfig = sandbox // {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              UMask = "0077";
+
+              ExecStart =
+                getExe
+                <| pkgs.writeShellApplication {
+                  name = "garage-reconcile";
+                  runtimeInputs = [
+                    pkgs.awscli2
+                    pkgs.coreutils
+                    config.services.garage.package
+                    pkgs.jq
+                  ];
+                  text = fileContents ./garage-reconcile.sh;
+                };
+
+              Restart = "on-failure";
+              RestartSec = "10s";
+
+              LoadCredential = singleton "rpc_secret:${cfg.secrets.files."garage/rpc_secret".path}";
+
+              ProtectHome = "tmpfs";
+
+              ReadWritePaths = singleton cfg.secrets.directory;
+            };
+
+            environment = {
+              GARAGE_CONFIG_FILE = garageCliConfig;
+
+              S3_URL = loopback garage.s3_api.api_bind_addr;
+
+              BUCKET = s3.bucket;
+              KEY_NAME = cfg.keyName;
+              DATA_DIR = garage.data_dir;
+              RPC_ADDR = garage.rpc_public_addr;
+
+              CORS_POLICY = pkgs.writers.writeJSON "ente-bucket-cors.json" {
+                CORSRules = singleton {
+                  AllowedOrigins = singleton "*";
+                  AllowedMethods = [
+                    "DELETE"
+                    "GET"
+                    "HEAD"
+                    "POST"
+                    "PUT"
+                  ];
+                  AllowedHeaders = singleton "*";
+                  ExposeHeaders = singleton "ETag";
+                };
+              };
+
+              ACCESS_KEY_FILE = cfg.secrets.files."ente/s3-access-key-id".path;
+              SECRET_KEY_FILE = cfg.secrets.files."ente/s3-secret-access-key".path;
+
+              AWS_DEFAULT_REGION = s3.region;
+            };
+          };
         };
 
         networking.firewall.allowedTCPPorts = cfg.firewallPorts;

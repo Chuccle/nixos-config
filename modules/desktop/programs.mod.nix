@@ -1,14 +1,14 @@
 {
-  flake.homeModules.desktop-programs = {
-    programs.bottom.enable = true;
-    programs.nushell.enable = true;
+  flake.homeModules.desktop-programs.programs = {
+    bottom.enable = true;
+    nushell.enable = true;
 
-    programs.starship = {
+    starship = {
       enable = true;
       integrations.nushell.enable = true;
     };
 
-    programs.zoxide = {
+    zoxide = {
       enable = true;
       integrations.nushell.enable = true;
     };
