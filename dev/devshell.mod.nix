@@ -4,7 +4,7 @@
     {
       devShells.default = pkgs.mkShell {
         packages = [
-          config.dev.treefmt.config.build.wrapper
+          config.treefmt.build.wrapper
           pkgs.deadnix
           pkgs.direnv
           pkgs.nil
