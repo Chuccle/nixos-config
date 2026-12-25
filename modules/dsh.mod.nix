@@ -14,6 +14,7 @@
       inherit (lib.types)
         bool
         int
+        ints
         listOf
         package
         str
@@ -67,6 +68,18 @@
           type = listOf package;
           default = singleton pkgs.bashInteractive;
           description = "Programs on the unit's PATH; bash is required by name.";
+        };
+
+        nixStoreCleanupDates = mkOption {
+          type = str;
+          default = "daily";
+          description = "When to clean the workspace nix stores, as a systemd calendar event.";
+        };
+
+        nixStoreMaxSize = mkOption {
+          type = ints.positive;
+          default = 10;
+          description = "Size in GiB above which a workspace's nix store is removed after collection.";
         };
 
         user = mkOption {
@@ -135,6 +148,52 @@
               InaccessiblePaths = singleton "-/nix/var/nix/daemon-socket";
             };
           };
+
+          # Collection runs outside the sandboxes, where it can see the paths
+          # their processes hold. It reads session-owned stores, so it runs as the
+          # service user; the size limit runs as root and holds even when a
+          # session blocks collection.
+          services.dsh-nix-store-cleanup = {
+            description = "Clean DeepSeek Harness workspace nix stores";
+            startAt = cfg.nixStoreCleanupDates;
+
+            path = [
+              pkgs.bash
+              pkgs.nix
+              pkgs.util-linux
+            ];
+
+            script = /* bash */ ''
+              setpriv --reuid ${cfg.user} --regid ${cfg.group} --clear-groups \
+                find ${stateDir} -type d -name ${nixStore} -prune \
+                -exec timeout --kill-after 10s 5m nix-store --gc --store 'local?root={}' \; || true
+
+              find ${stateDir} -type d -name ${nixStore} -prune -execdir bash -c '
+                size=$(du -sm "$1" | cut -f1)
+                if ((size > ${toString (cfg.nixStoreMaxSize * 1024)})); then
+                  echo "removing $PWD/$1: $size MiB"
+                  rm -rf "$1"
+                fi
+              ' _ {} \;
+            '';
+
+            serviceConfig = {
+              Type = "oneshot";
+
+              CapabilityBoundingSet = [
+                "CAP_DAC_OVERRIDE"
+                "CAP_SETGID"
+                "CAP_SETUID"
+              ];
+              NoNewPrivileges = true;
+              PrivateTmp = true;
+              ProtectHome = true;
+              ProtectSystem = "strict";
+              ReadWritePaths = singleton stateDir;
+            };
+          };
+
+          timers.dsh-nix-store-cleanup.timerConfig.Persistent = true;
 
           tmpfiles.rules = map (path: "d ${path} 0750 ${cfg.user} ${cfg.group} -") [
             workspaces
